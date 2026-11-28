@@ -12,7 +12,7 @@
 }
 
 * {
-    box-sizing: border-box; /* Corregido: sin espacios en medio */
+    box-sizing: border-box;
     margin: 0;
     padding: 0;
 }
@@ -159,6 +159,12 @@ nav a:hover {
     border-radius: 10px;
 }
 
+#descripcion {
+    color: var(--muted);
+    font-size: 0.98rem;
+    line-height: 1.5;
+}
+
 .controles-cantidad {
     display: flex;
     align-items: center;
@@ -219,6 +225,7 @@ thead {
 th, td {
     padding: 14px 16px;
     border-bottom: 1px solid #e6f2e6;
+    vertical-align: middle;
 }
 
 td img {
@@ -228,7 +235,29 @@ td img {
     width: 70px;
 }
 
-td button {
+.cantidad-controles {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-cantidad {
+    background: var(--green-2);
+    color: #fff;
+    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 700;
+}
+
+.btn-cantidad:hover {
+    background: var(--accent);
+}
+
+td button.btn-eliminar {
     background: var(--danger);
     color: #fff;
     border: none;
@@ -237,6 +266,41 @@ td button {
     cursor: pointer;
     font-family: inherit;
     font-weight: 600;
+}
+
+.resumen-carrito {
+    margin-top: 18px;
+    background: var(--card-bg);
+    padding: 18px 22px;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 20px rgba(10, 20, 10, 0.06);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+#total-carrito {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+#btn-finalizar {
+    background: linear-gradient(180deg, var(--green-2), var(--accent));
+    color: #fff;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+}
+
+#btn-finalizar:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 /* Footer */

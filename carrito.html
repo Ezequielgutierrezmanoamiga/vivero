@@ -13,8 +13,6 @@
         <nav>
             <ul>
                 <li><a href="index.html">Inicio</a></li>
-                <li><a href="productos.html">Productos</a></li>
-                <li><a href="contacto.html">Contacto</a></li>
                 <li><a href="carrito.html">Carrito <span class="material-symbols-outlined">shopping_cart</span></a></li>
             </ul>
         </nav>
@@ -27,9 +25,9 @@
                 <tr>
                     <th>Imagen</th>
                     <th>Nombre</th>
-                    <th>Descripción</th>
                     <th>Precio</th>
                     <th>Cantidad</th>
+                    <th>Subtotal</th>
                     <th>Editar</th>
                 </tr>
             </thead>
@@ -37,9 +35,18 @@
                 <!-- Acá se cargan las filas automáticamente -->
             </tbody>
         </table>
+
+        <div id="resumen-carrito" class="resumen-carrito">
+            <p id="total-carrito">Total: $ 0</p>
+            <button type="button" id="btn-finalizar" onclick="finalizarCompra()">Finalizar compra</button>
+        </div>
     </main>
 
-    <!-- Asegurate de que tu archivo se llame carrito.js dentro de la carpeta js -->
+    <footer>
+        <h2>Vivero</h2>
+        <p>Plantas y jardinería</p>
+    </footer>
+
     <script src="js/carrito.js"></script>
 </body>
 </html>

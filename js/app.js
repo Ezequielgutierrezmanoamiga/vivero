@@ -22,7 +22,7 @@ function cargar() {
       <p>${productos[i].descripcion}</p>
       <h3>$ ${productos[i].precio}</h3>
       <p>Stock: ${productos[i].stock}</p>
-      <button onclick="verdetalle(${productos[i].id})">Ver detalle</button>
+      <button type="button" onclick="verdetalle(${productos[i].id})">Ver detalle</button>
     `;
     contenedor.appendChild(tarjeta);
   }

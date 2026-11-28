@@ -12,8 +12,6 @@
         <nav>
             <ul>
                 <li><a href="index.html">Inicio</a></li>
-                <li><a href="productos.html">Productos</a></li>
-                <li><a href="contacto.html">Contacto</a></li>
                 <li><a href="carrito.html">Carrito</a></li>
             </ul>
         </nav>
@@ -27,13 +25,18 @@
         <p id="stock">Disponibles: 0</p>
 
         <div class="controles-cantidad">
-            <button onclick="restar()">-</button>
+            <button type="button" onclick="restar()">-</button>
             <span id="contador">0</span>
-            <button onclick="sumar()">+</button>
+            <button type="button" onclick="sumar()">+</button>
         </div>
 
-        <button onclick="agregar()">Agregar al carrito</button>
+        <button type="button" onclick="agregar()">Agregar al carrito</button>
     </main>
+
+    <footer>
+        <h2>Vivero</h2>
+        <p>Plantas y jardinería</p>
+    </footer>
 
     <script src="js/Detalle.js"></script>
 </body>

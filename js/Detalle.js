@@ -1,28 +1,61 @@
-let producto = JSON.parse(localStorage.getItem("producto"));
+let productoGuardado = JSON.parse(localStorage.getItem("producto"));
+let productos = JSON.parse(localStorage.getItem("productos")) || [];
+
+// Sincronizar con el catálogo general para tener siempre el stock más reciente
+let producto = productoGuardado 
+  ? (productos.find(p => p.id === productoGuardado.id) || productoGuardado) 
+  : null;
+
 let contar = 0;
+
+function actualizarVistaStock() {
+  const stockEl = document.getElementById("stock");
+  const btnAgregar = document.querySelector("button[onclick='agregar()']");
+
+  if (!producto) return;
+
+  const stockRestante = producto.stock - contar;
+
+  if (stockEl) {
+    stockEl.textContent = stockRestante > 0 
+      ? `Disponibles: ${stockRestante}` 
+      : "Disponibles: 0 (Agotado)";
+  }
+
+  if (btnAgregar) {
+    btnAgregar.disabled = producto.stock <= 0;
+  }
+}
 
 if (producto) {
   if (document.getElementById("nombre")) document.getElementById("nombre").textContent = producto.nombre;
   if (document.getElementById("descripcion")) document.getElementById("descripcion").textContent = producto.descripcion || "";
   if (document.getElementById("precio")) document.getElementById("precio").textContent = `$ ${producto.precio}`;
-  if (document.getElementById("stock")) document.getElementById("stock").textContent = `Disponibles: ${producto.stock}`;
   if (document.getElementById("imagen")) {
     document.getElementById("imagen").src = producto.imagen;
     document.getElementById("imagen").alt = producto.nombre;
   }
+  actualizarVistaStock();
 }
 
 function restar() {
   if (contar > 0) {
     contar--;
     document.getElementById("contador").textContent = contar;
+    actualizarVistaStock();
   }
 }
 
 function sumar() {
-  if (producto && contar < producto.stock) {
+  if (!producto || producto.stock <= 0) {
+    alert("Producto sin stock");
+    return;
+  }
+
+  if (contar < producto.stock) {
     contar++;
     document.getElementById("contador").textContent = contar;
+    actualizarVistaStock();
   } else {
     alert("No hay stock suficiente");
   }
@@ -34,6 +67,11 @@ const agregar = () => {
     return;
   }
 
+  if (producto.stock <= 0) {
+    alert("Este producto está agotado.");
+    return;
+  }
+
   if (contar === 0) {
     alert("Selecciona al menos 1 unidad antes de agregar.");
     return;
@@ -42,13 +80,23 @@ const agregar = () => {
   let carrito = JSON.parse(localStorage.getItem("carrito")) || [];
   const indiceExistente = carrito.findIndex(item => item.id === producto.id);
 
+  // 1. Descontar stock definitivo
+  producto.stock -= contar;
+
+  // 2. Actualizar en la lista general "productos"
+  const indiceLista = productos.findIndex(p => p.id === producto.id);
+  if (indiceLista !== -1) {
+    productos[indiceLista].stock = producto.stock;
+    localStorage.setItem("productos", JSON.stringify(productos));
+  }
+
+  // 3. Actualizar "producto" individual
+  localStorage.setItem("producto", JSON.stringify(producto));
+
+  // 4. Agregar o sumar en el carrito (guardando también el stock actualizado)
   if (indiceExistente !== -1) {
-    const nuevaCantidad = carrito[indiceExistente].cantidad + contar;
-    if (nuevaCantidad > producto.stock) {
-      alert(`Solo puedes tener hasta ${producto.stock} unidades de este producto en el carrito.`);
-      return;
-    }
-    carrito[indiceExistente].cantidad = nuevaCantidad;
+    carrito[indiceExistente].cantidad += contar;
+    carrito[indiceExistente].stock = producto.stock;
   } else {
     carrito.push({
       ...producto,
@@ -57,6 +105,10 @@ const agregar = () => {
   }
 
   localStorage.setItem("carrito", JSON.stringify(carrito));
+  contar = 0;
+  document.getElementById("contador").textContent = contar;
+  actualizarVistaStock();
+
   alert("Producto agregado al carrito");
   window.location.href = "carrito.html";
 };

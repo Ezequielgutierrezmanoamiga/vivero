@@ -1,4 +1,4 @@
-const productos = [
+const productosIniciales = [
   { id: 1, nombre: "Suculenta", imagen: "Img/suculentas.jfif", descripcion: "Planta resistente de bajo mantenimiento.", precio: 1900, stock: 25 },
   { id: 2, nombre: "Claveles", imagen: "Img/Clavel.jfif", descripcion: "Flores aromáticas de colores vibrantes.", precio: 1500, stock: 18 },
   { id: 3, nombre: "Cactus", imagen: "Img/Cactus.jfif", descripcion: "Ideal para interiores luminosos y poco riego.", precio: 1200, stock: 30 },
@@ -11,18 +11,30 @@ const productos = [
   { id: 10, nombre: "Helecho canguro", imagen: "Img/Helecho canguro.jfif", descripcion: "Helecho de hojas brillantes para sombra.", precio: 1000, stock: 35 }
 ];
 
+// Cargar catálogo desde localStorage o inicializarlo si es la primera vez
+let productos = JSON.parse(localStorage.getItem("productos"));
+if (!productos) {
+  productos = productosIniciales;
+  localStorage.setItem("productos", JSON.stringify(productos));
+}
+
 function cargar() {
   const contenedor = document.getElementById("boxproductos");
+  contenedor.innerHTML = "";
+
   for (let i = 0; i < productos.length; i++) {
+    const prod = productos[i];
     let tarjeta = document.createElement("div");
     tarjeta.className = "boxproducto";
     tarjeta.innerHTML = `
-      <h2>${productos[i].nombre}</h2>
-      <img src="${productos[i].imagen}" alt="${productos[i].nombre}" width="200">
-      <p>${productos[i].descripcion}</p>
-      <h3>$ ${productos[i].precio}</h3>
-      <p>Stock: ${productos[i].stock}</p>
-      <button type="button" onclick="verdetalle(${productos[i].id})">Ver detalle</button>
+      <h2>${prod.nombre}</h2>
+      <img src="${prod.imagen}" alt="${prod.nombre}" width="200">
+      <p>${prod.descripcion}</p>
+      <h3>$ ${prod.precio}</h3>
+      <p>${prod.stock > 0 ? `Stock: ${prod.stock}` : "Sin stock"}</p>
+      <button type="button" onclick="verdetalle(${prod.id})" ${prod.stock <= 0 ? "disabled" : ""}>
+        ${prod.stock > 0 ? "Ver detalle" : "Agotado"}
+      </button>
     `;
     contenedor.appendChild(tarjeta);
   }
@@ -31,7 +43,9 @@ function cargar() {
 cargar();
 
 function verdetalle(idproducto) {
-  const buscarProducto = productos.find(producto => producto.id === parseInt(idproducto));
+  // Siempre busca el producto actualizado en la lista de localStorage
+  const listaActual = JSON.parse(localStorage.getItem("productos")) || productos;
+  const buscarProducto = listaActual.find(p => p.id === parseInt(idproducto));
   localStorage.setItem("producto", JSON.stringify(buscarProducto));
   window.location.href = "detalle.html";
 }

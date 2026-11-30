@@ -4,6 +4,32 @@ function guardarCarrito() {
   localStorage.setItem("carrito", JSON.stringify(carrito));
 }
 
+// Función central para sumar o restar stock en "productos" y "producto"
+function modificarStockGlobal(idProducto, cambio) {
+  let productos = JSON.parse(localStorage.getItem("productos")) || [];
+  const idx = productos.findIndex(p => p.id === idProducto);
+
+  if (idx !== -1) {
+    productos[idx].stock += cambio; // cambio puede ser positivo (devolver) o negativo (consumir)
+    localStorage.setItem("productos", JSON.stringify(productos));
+
+    // Si este producto estaba abierto en detalle, actualizarlo también
+    let prodActual = JSON.parse(localStorage.getItem("producto"));
+    if (prodActual && prodActual.id === idProducto) {
+      prodActual.stock = productos[idx].stock;
+      localStorage.setItem("producto", JSON.stringify(prodActual));
+    }
+    return productos[idx].stock;
+  }
+  return 0;
+}
+
+function obtenerStockDisponible(idProducto) {
+  let productos = JSON.parse(localStorage.getItem("productos")) || [];
+  const prod = productos.find(p => p.id === idProducto);
+  return prod ? prod.stock : 0;
+}
+
 function cargarCarrito() {
   const tabla = document.getElementById("tabla-carrito");
   const totalElemento = document.getElementById("total-carrito");
@@ -54,24 +80,35 @@ function cambiarCantidad(indice, delta) {
   const item = carrito[indice];
   if (!item) return;
 
-  const nuevaCantidad = item.cantidad + delta;
-
-  if (nuevaCantidad <= 0) {
-    eliminarProducto(indice);
-    return;
+  if (delta > 0) {
+    // Quiere agregar 1 más desde el carrito: verificar si queda stock libre
+    const stockLibre = obtenerStockDisponible(item.id);
+    if (stockLibre <= 0) {
+      alert("No hay más stock disponible de este producto.");
+      return;
+    }
+    item.cantidad += 1;
+    item.stock = modificarStockGlobal(item.id, -1); // Resta 1 del stock general
+  } else if (delta < 0) {
+    // Quiere restar 1 desde el carrito
+    if (item.cantidad - 1 <= 0) {
+      eliminarProducto(indice);
+      return;
+    }
+    item.cantidad -= 1;
+    item.stock = modificarStockGlobal(item.id, 1); // Devuelve 1 al stock general
   }
 
-  if (typeof item.stock === "number" && nuevaCantidad > item.stock) {
-    alert("No hay stock suficiente");
-    return;
-  }
-
-  item.cantidad = nuevaCantidad;
   guardarCarrito();
   cargarCarrito();
 }
 
 function eliminarProducto(indice) {
+  const item = carrito[indice];
+  if (item) {
+    // Devuelve TODA la cantidad que estaba en el carrito al stock general
+    modificarStockGlobal(item.id, item.cantidad);
+  }
   carrito.splice(indice, 1);
   guardarCarrito();
   cargarCarrito();
@@ -84,6 +121,7 @@ function finalizarCompra() {
   }
 
   const total = carrito.reduce((acc, item) => acc + item.precio * item.cantidad, 0);
+  // Al finalizar la compra NO se devuelve el stock, porque ya se vendió
   carrito = [];
   guardarCarrito();
   cargarCarrito();

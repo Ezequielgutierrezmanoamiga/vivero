@@ -1,4 +1,14 @@
-let carrito = JSON.parse(localStorage.getItem("carrito")) || [];
+function leerJSON(clave, valorPredeterminado) {
+  try {
+    const valor = JSON.parse(localStorage.getItem(clave));
+    return valor ?? valorPredeterminado;
+  } catch {
+    return valorPredeterminado;
+  }
+}
+
+let carrito = leerJSON("carrito", []);
+carrito = Array.isArray(carrito) ? carrito : [];
 
 function guardarCarrito() {
   localStorage.setItem("carrito", JSON.stringify(carrito));
@@ -6,7 +16,8 @@ function guardarCarrito() {
 
 // Función central para sumar o restar stock en "productos" y "producto"
 function modificarStockGlobal(idProducto, cambio) {
-  let productos = JSON.parse(localStorage.getItem("productos")) || [];
+  let productos = leerJSON("productos", []);
+  productos = Array.isArray(productos) ? productos : [];
   const idx = productos.findIndex(p => p.id === idProducto);
 
   if (idx !== -1) {
@@ -14,7 +25,7 @@ function modificarStockGlobal(idProducto, cambio) {
     localStorage.setItem("productos", JSON.stringify(productos));
 
     // Si este producto estaba abierto en detalle, actualizarlo también
-    let prodActual = JSON.parse(localStorage.getItem("producto"));
+    let prodActual = leerJSON("producto", null);
     if (prodActual && prodActual.id === idProducto) {
       prodActual.stock = productos[idx].stock;
       localStorage.setItem("producto", JSON.stringify(prodActual));
@@ -25,7 +36,8 @@ function modificarStockGlobal(idProducto, cambio) {
 }
 
 function obtenerStockDisponible(idProducto) {
-  let productos = JSON.parse(localStorage.getItem("productos")) || [];
+  let productos = leerJSON("productos", []);
+  productos = Array.isArray(productos) ? productos : [];
   const prod = productos.find(p => p.id === idProducto);
   return prod ? prod.stock : 0;
 }

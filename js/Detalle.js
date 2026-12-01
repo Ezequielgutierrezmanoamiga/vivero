@@ -1,5 +1,15 @@
-let productoGuardado = JSON.parse(localStorage.getItem("producto"));
-let productos = JSON.parse(localStorage.getItem("productos")) || [];
+function leerJSON(clave, valorPredeterminado) {
+  try {
+    const valor = JSON.parse(localStorage.getItem(clave));
+    return valor ?? valorPredeterminado;
+  } catch {
+    return valorPredeterminado;
+  }
+}
+
+let productoGuardado = leerJSON("producto", null);
+let productos = leerJSON("productos", []);
+productos = Array.isArray(productos) ? productos : [];
 
 // Sincronizar con el catálogo general para tener siempre el stock más reciente
 let producto = productoGuardado 

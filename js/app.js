@@ -1,6 +1,5 @@
-// Importar Firebase y Firestore desde CDN (funciona directo en el navegador)
-import { initializeApp } from "https://gstatic.com";
-import { getFirestore, collection, getDocs, addDoc } from "https://gstatic.com";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyA7bk_v4h0BQHKUQK-1jxY1Z7fDonrnxz0",
@@ -12,87 +11,105 @@ const firebaseConfig = {
   measurementId: "G-PQDQ6GDBVK"
 };
 
-// Inicializar Firebase y la base de datos
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
-const productosIniciales = [
-  { id: 1, nombre: "Suculenta", imagen: "Img/suculentas.jfif", descripcion: "Planta resistente de bajo mantenimiento.", precio: 1900, stock: 25 },
-  { id: 2, nombre: "Claveles", imagen: "Img/Clavel.jfif", descripcion: "Flores aromáticas de colores vibrantes.", precio: 1500, stock: 18 },
-  { id: 3, nombre: "Cactus", imagen: "Img/Cactus.jfif", descripcion: "Ideal para interiores luminosos y poco riego.", precio: 1200, stock: 30 },
-  { id: 4, nombre: "Lavanda", imagen: "Img/Lavanda.jfif", descripcion: "Planta aromática relajante para exterior.", precio: 1400, stock: 20 },
-  { id: 5, nombre: "Aloe vera", imagen: "Img/aloe vera.jfif", descripcion: "Planta medicinal de fácil cuidado.", precio: 1600, stock: 14 },
-  { id: 6, nombre: "Portulaca", imagen: "Img/portulaca grandiflora.jfif", descripcion: "Planta rastrera con flores muy vistosas.", precio: 1800, stock: 50 },
-  { id: 7, nombre: "Rosas", imagen: "Img/Rosas.jfif", descripcion: "Clásico rosal de jardín.", precio: 2200, stock: 12 },
-  { id: 8, nombre: "Margaritas", imagen: "Img/margarita.jfif", descripcion: "Flores silvestres alegres y duraderas.", precio: 1700, stock: 16 },
-  { id: 9, nombre: "Bromelias", imagen: "Img/Bromelia.jfif", descripcion: "Planta tropical de follaje llamativo.", precio: 1300, stock: 40 },
-  { id: 10, nombre: "Helecho canguro", imagen: "Img/Helecho canguro.jfif", descripcion: "Helecho de hojas brillantes para sombra.", precio: 1000, stock: 35 }
+const catalogoLocal = [
+  { id: "bromelia", nombre: "Bromelia", descripcion: "Planta tropical de hojas vistosas y fácil mantenimiento.", precio: 3500, stock: 8, imagen: "Img/Bromelia.jfif" },
+  { id: "cactus", nombre: "Cactus", descripcion: "Cactus resistente, ideal para interiores luminosos.", precio: 2200, stock: 12, imagen: "Img/Cactus.jfif" },
+  { id: "clavel", nombre: "Clavel", descripcion: "Flor colorida y aromática para decorar tu hogar.", precio: 1800, stock: 15, imagen: "Img/Clavel.jfif" },
+  { id: "helecho-canguro", nombre: "Helecho canguro", descripcion: "Helecho decorativo con hojas exuberantes.", precio: 4200, stock: 7, imagen: "Img/Helecho canguro.jfif" },
+  { id: "lavanda", nombre: "Lavanda", descripcion: "Planta aromática que atrae polinizadores.", precio: 2600, stock: 10, imagen: "Img/Lavanda.jfif" },
+  { id: "rosas", nombre: "Rosas", descripcion: "Clásicas flores para regalar o embellecer el jardín.", precio: 3000, stock: 9, imagen: "Img/Rosas.jfif" },
+  { id: "aloe-vera", nombre: "Aloe vera", descripcion: "Suculenta resistente con múltiples usos.", precio: 2400, stock: 14, imagen: "Img/aloe vera.jfif" },
+  { id: "margarita", nombre: "Margarita", descripcion: "Flor alegre y sencilla de cuidar.", precio: 1700, stock: 16, imagen: "Img/margarita.jfif" },
+  { id: "portulaca", nombre: "Portulaca grandiflora", descripcion: "Planta tapizante de flores llamativas.", precio: 2100, stock: 11, imagen: "Img/portulaca grandiflora.jfif" },
+  { id: "suculentas", nombre: "Suculentas", descripcion: "Combinación decorativa de plantas resistentes.", precio: 2800, stock: 13, imagen: "Img/suculentas.jfif" }
 ];
 
-let productos = [];
+function leerProductosGuardados() {
+  try {
+    const guardados = JSON.parse(localStorage.getItem("productos"));
+    return Array.isArray(guardados) ? guardados : null;
+  } catch {
+    return null;
+  }
+}
 
-async function cargarDesdeFirebase() {
+function normalizarProducto(doc, index) {
+  const data = doc && typeof doc === "object" && "data" in doc ? doc.data() : doc;
+  if (!data || typeof data !== "object") return null;
+
+  return {
+    id: data.id || (doc && doc.id) || `producto-${index}`,
+    nombre: data.nombre || data.name || `Producto ${index + 1}`,
+    descripcion: data.descripcion || data.description || "",
+    precio: Number(data.precio ?? data.price ?? 0),
+    stock: Math.max(0, Number(data.stock ?? data.cantidad ?? 0)),
+    imagen: data.imagen || data.image || data.url || ""
+  };
+}
+
+function mostrarProductos(productos) {
   const contenedor = document.getElementById("boxproductos");
-  contenedor.innerHTML = "<p>Cargando plantas...</p>";
+  if (!contenedor) return;
+
+  contenedor.innerHTML = "";
+  productos.forEach((producto) => {
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "boxproducto";
+
+    const imagen = document.createElement("img");
+    imagen.src = producto.imagen;
+    imagen.alt = producto.nombre;
+
+    const nombre = document.createElement("h2");
+    nombre.textContent = producto.nombre;
+
+    const descripcion = document.createElement("p");
+    descripcion.textContent = producto.descripcion;
+
+    const precio = document.createElement("h3");
+    precio.textContent = `$ ${producto.precio}`;
+
+    const stock = document.createElement("p");
+    stock.textContent = producto.stock > 0 ? `Disponibles: ${producto.stock}` : "Agotado";
+
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = producto.stock > 0 ? "Ver detalle" : "Sin stock";
+    boton.disabled = producto.stock <= 0;
+    boton.addEventListener("click", () => {
+      localStorage.setItem("producto", JSON.stringify(producto));
+      window.location.href = "detalle.html";
+    });
+
+    tarjeta.append(imagen, nombre, descripcion, precio, stock, boton);
+    contenedor.appendChild(tarjeta);
+  });
+}
+
+async function cargarProductos() {
+  let productos = leerProductosGuardados();
+  if (!productos) {
+    productos = catalogoLocal;
+  }
 
   try {
-    const productosRef = collection(db, "productos");
-    let snapshot = await getDocs(productosRef);
-
-    // Si la base de datos en Firebase está vacía, sube tus productos iniciales automáticamente
-    if (snapshot.empty) {
-      for (const prod of productosIniciales) {
-        await addDoc(productosRef, prod);
-      }
-      snapshot = await getDocs(productosRef);
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const snap = await getDocs(collection(db, "productos"));
+    if (snap.size > 0) {
+      const guardados = leerProductosGuardados();
+      const remotos = snap.docs.map((doc, index) => normalizarProducto(doc, index)).filter(Boolean);
+      productos = remotos.map((remoto) => {
+        const guardado = guardados?.find((item) => item.id === remoto.id);
+        return guardado ? { ...remoto, stock: guardado.stock } : remoto;
+      });
     }
-
-    // Guardar los productos traídos de Firebase en la lista
-    productos = snapshot.docs.map(doc => ({
-      firebaseId: doc.id,
-      ...doc.data()
-    }));
-
-    // Ordenar por el id numérico original (1 al 10)
-    productos.sort((a, b) => a.id - b.id);
-
-    renderizarProductos();
   } catch (error) {
-    console.error("Error al conectar con Firebase:", error);
-    contenedor.innerHTML = "<p>Error al cargar los productos. Revisa la consola (F12).</p>";
+    console.warn("No se pudo conectar a Firebase. Se usa el catálogo local.", error);
   }
+
+  localStorage.setItem("productos", JSON.stringify(productos));
+  mostrarProductos(productos);
 }
 
-function renderizarProductos() {
-  const contenedor = document.getElementById("boxproductos");
-  contenedor.innerHTML = "";
-
-  for (let i = 0; i < productos.length; i++) {
-    const prod = productos[i];
-    let tarjeta = document.createElement("div");
-    tarjeta.className = "boxproducto";
-    tarjeta.innerHTML = `
-      <h2>${prod.nombre}</h2>
-      <img src="${prod.imagen}" alt="${prod.nombre}" width="200">
-      <p>${prod.descripcion}</p>
-      <h3>$ ${prod.precio}</h3>
-      <p>${prod.stock > 0 ? `Stock: ${prod.stock}` : "Sin stock"}</p>
-      <button type="button" onclick="verdetalle(${prod.id})" ${prod.stock <= 0 ? "disabled" : ""}>
-        ${prod.stock > 0 ? "Ver detalle" : "Agotado"}
-      </button>
-    `;
-    contenedor.appendChild(tarjeta);
-  }
-}
-
-function verdetalle(idproducto) {
-  const buscarProducto = productos.find(p => p.id === parseInt(idproducto));
-  localStorage.setItem("producto", JSON.stringify(buscarProducto));
-  window.location.href = "detalle.html";
-}
-
-// Hacer visible verdetalle para el HTML
-window.verdetalle = verdetalle;
-
-// Iniciar carga
-cargarDesdeFirebase();
+cargarProductos();

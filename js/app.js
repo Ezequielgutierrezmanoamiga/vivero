@@ -1,16 +1,16 @@
-import { initializeApp } from "https://gstatic.com";
-import { getFirestore, collection, onSnapshot } from "https://gstatic.com";
+const BASE_SDK = "https://gstatic.com";
+const { initializeApp } = await import(`${BASE_SDK}/firebase-app.js`);
+const { getFirestore, collection, onSnapshot } = await import(`${BASE_SDK}/firebase-firestore.js`);
 
 const firebaseConfig = {
   apiKey: "AIzaSyA7bk_v4h0BQHKUQK-1jxY1Z7fDonrnxz0",
-  authDomain: "https://firebaseapp.com",
+  authDomain: "vivero-e937c" + ".firebaseapp.com",
   projectId: "vivero-e937c",
-  storageBucket: "vivero-e937c.firebasestorage.app",
+  storageBucket: "vivero-e937c" + ".firebasestorage.app",
   messagingSenderId: "1084436895166",
   appId: "1:1084436895166:web:cc7cbba21da5db7a33d5ef",
   measurementId: "G-PQDQ6GDBVK"
 };
-
 const imagenesRespaldo = {
   bromelia: "Img/Bromelia.jfif",
   cactus: "Img/Cactus.jfif",

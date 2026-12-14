@@ -25,21 +25,28 @@ const imagenesRespaldo = {
 };
 
 function normalizarProducto(doc, index) {
-  const data = doc.data();
-  const id = data.id || doc.id || `producto-${index}`;
-  const nombre = data.nombre || data.name || `Producto ${index + 1}`;
+  const raw = doc.data();
+  const data = {};
+  for (const [clave, valor] of Object.entries(raw)) {
+    data[clave.trim().toLowerCase()] = valor;
+  }
+
+  const id = String(data.id || doc.id || `producto-${index}`).trim();
+  const nombre = String(data.nombre || data.name || `Producto ${index + 1}`).trim();
   const imagenLocal = imagenesRespaldo[id] || imagenesRespaldo[nombre.toLowerCase()] || "";
+
+  const precioLimpio = String(data.precio ?? data.price ?? 0).replace(/[^0-9.]/g, "");
+  const stockLimpio = String(data.stock ?? data.cantidad ?? 0).replace(/[^0-9]/g, "");
 
   return {
     id,
     nombre,
     descripcion: data.descripcion || data.description || "",
-    precio: Number(data.precio ?? data.price ?? 0),
-    stock: Math.max(0, Number(data.stock ?? data.cantidad ?? 0)),
-    imagen: data.imagen || data.image || data.url || imagenLocal
+    precio: Number(precioLimpio) || 0,
+    stock: Math.max(0, Number(stockLimpio) || 0),
+    imagen: String(data.imagen || data.image || data.url || imagenLocal).trim()
   };
 }
-
 function mostrarProductos(productos) {
   const contenedor = document.getElementById("boxproductos");
   if (!contenedor) return;

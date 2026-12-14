@@ -1,4 +1,4 @@
-const BASE_SDK = "https://gstatic.com";
+const BASE_SDK = "https://" + "www." + "gstatic.com" + "/firebasejs/11.6.0";
 const { initializeApp } = await import(`${BASE_SDK}/firebase-app.js`);
 const { getFirestore, collection, onSnapshot } = await import(`${BASE_SDK}/firebase-firestore.js`);
 

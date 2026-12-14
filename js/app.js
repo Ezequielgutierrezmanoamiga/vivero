@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyA7bk_v4h0BQHKUQK-1jxY1Z7fDonrnxz0",
@@ -37,13 +37,19 @@ function normalizarProducto(doc, index) {
   const data = doc && typeof doc === "object" && "data" in doc ? doc.data() : doc;
   if (!data || typeof data !== "object") return null;
 
+  const id = data.id || (doc && doc.id) || `producto-${index}`;
+  const nombre = data.nombre || data.name || `Producto ${index + 1}`;
+  const respaldoLocal = catalogoLocal.find(
+    (item) => item.id === id || item.nombre.toLowerCase() === nombre.toLowerCase()
+  );
+
   return {
-    id: data.id || (doc && doc.id) || `producto-${index}`,
-    nombre: data.nombre || data.name || `Producto ${index + 1}`,
-    descripcion: data.descripcion || data.description || "",
-    precio: Number(data.precio ?? data.price ?? 0),
-    stock: Math.max(0, Number(data.stock ?? data.cantidad ?? 0)),
-    imagen: data.imagen || data.image || data.url || ""
+    id,
+    nombre,
+    descripcion: data.descripcion || data.description || respaldoLocal?.descripcion || "",
+    precio: Number(data.precio ?? data.price ?? respaldoLocal?.precio ?? 0),
+    stock: Math.max(0, Number(data.stock ?? data.cantidad ?? respaldoLocal?.stock ?? 0)),
+    imagen: data.imagen || data.image || data.url || respaldoLocal?.imagen || ""
   };
 }
 
@@ -59,6 +65,12 @@ function mostrarProductos(productos) {
     const imagen = document.createElement("img");
     imagen.src = producto.imagen;
     imagen.alt = producto.nombre;
+    imagen.onerror = () => {
+      const local = catalogoLocal.find((item) => item.id === producto.id);
+      if (local && imagen.src !== local.imagen) {
+        imagen.src = local.imagen;
+      }
+    };
 
     const nombre = document.createElement("h2");
     nombre.textContent = producto.nombre;
@@ -86,30 +98,31 @@ function mostrarProductos(productos) {
   });
 }
 
-async function cargarProductos() {
-  let productos = leerProductosGuardados();
-  if (!productos) {
-    productos = catalogoLocal;
-  }
+function cargarProductos() {
+  const iniciales = leerProductosGuardados() || catalogoLocal;
+  mostrarProductos(iniciales);
 
-  try {
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const snap = await getDocs(collection(db, "productos"));
-    if (snap.size > 0) {
-      const guardados = leerProductosGuardados();
-      const remotos = snap.docs.map((doc, index) => normalizarProducto(doc, index)).filter(Boolean);
-      productos = remotos.map((remoto) => {
-        const guardado = guardados?.find((item) => item.id === remoto.id);
-        return guardado ? { ...remoto, stock: guardado.stock } : remoto;
-      });
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  onSnapshot(
+    collection(db, "productos"),
+    (snap) => {
+      if (snap.size > 0) {
+        const productos = snap.docs
+          .map((doc, index) => normalizarProducto(doc, index))
+          .filter(Boolean);
+
+        localStorage.setItem("productos", JSON.stringify(productos));
+        mostrarProductos(productos);
+      } else {
+        console.warn("Firebase conectado, pero la colección 'productos' está vacía.");
+      }
+    },
+    (error) => {
+      console.error("Error al leer Firebase:", error.code, error.message);
     }
-  } catch (error) {
-    console.warn("No se pudo conectar a Firebase. Se usa el catálogo local.", error);
-  }
-
-  localStorage.setItem("productos", JSON.stringify(productos));
-  mostrarProductos(productos);
+  );
 }
 
 cargarProductos();
